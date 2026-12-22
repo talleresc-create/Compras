@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Compras</title>
+  <!-- Configuración para abrir en ventana independiente tipo app -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Registro Compras" />
+  <meta name="theme-color" content="#059669" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen p-3 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Barra superior con título y estado de conexión -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Registro de Compras
+        </h1>
+        <div class="mt-1.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-700" id="statusContainer">
+          <span class="relative flex h-2.5 w-2.5">
+            <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span id="statusDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+          </span>
+          <span id="connectionStatus">Modo prueba (pega la URL de Apps Script para enviar al Sheet)</span>
+        </div>
+      </div>
+
+      <!-- Campo para pegar la URL de implementación de Google Apps Script -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+        <input
+          type="url"
+          id="scriptUrlInput"
+          placeholder="Pega aquí la URL /exec de Apps Script..."
+          class="w-full sm:w-80 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+        />
+      </div>
+    </header>
+
+    <!-- Formulario principal -->
+    <form id="compraForm" class="space-y-5">
+
+      <!-- Sección A: Datos Generales de la Factura -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <h2 class="text-base sm:text-lg font-semibold text-slate-800 border-b border-slate-100 pb-3 mb-4">
+          A. Datos Generales de la Factura
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Fecha -->
+          <div class="flex flex-col gap-1.5">
+            <label for="fecha" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Fecha <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="date"
+              id="fecha"
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            />
+            <span id="autoDateInfo" class="text-xs font-medium text-slate-500">
+              Mes: — | Semana: —
+            </span>
+          </div>
+
+          <!-- No. de Factura -->
+          <div class="flex flex-col gap-1.5">
+            <label for="factura" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              No. de Factura <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="factura"
+              placeholder="Ej. 166021873"
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            />
+          </div>
+
+          <!-- Serie -->
+          <div class="flex flex-col gap-1.5">
+            <label for="serie" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Serie <span class="text-slate-400 font-normal">(Opcional)</span>
+            </label>
+            <input
+              type="text"
+              id="serie"
+              placeholder="Ej. A"
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            />
+          </div>
+
+          <!-- Proveedor -->
+          <div class="flex flex-col gap-1.5">
+            <label for="proveedor" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Proveedor <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="proveedor"
+              list="proveedoresList"
+              placeholder="Escribe o selecciona..."
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            />
+          </div>
+
+          <!-- Método de Pago -->
+          <div class="flex flex-col gap-1.5">
+            <label for="metodoPago" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Método de Pago <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="metodoPago"
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            >
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Crédito">Crédito</option>
+            </select>
+          </div>
+
+          <!-- Plazo de Crédito (visible solo cuando se selecciona Crédito) -->
+          <div id="plazoCreditoWrap" class="hidden flex flex-col gap-1.5">
+            <label for="plazoCredito" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Plazo / Días de crédito <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="plazoCredito"
+              class="w-full px-3 py-2.5 text-sm bg-white border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            >
+              <option value="0">0 días</option>
+              <option value="15">15 días</option>
+              <option value="30" selected>30 días</option>
+              <option value="60">60 días</option>
+            </select>
+          </div>
+
+          <!-- No. de Tarjeta -->
+          <div class="flex flex-col gap-1.5">
+            <label for="numTarjeta" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              No. de Tarjeta
+            </label>
+            <input
+              type="text"
+              id="numTarjeta"
+              value="2434"
+              readonly
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition read-only:bg-slate-100 read-only:text-slate-500"
+            />
+          </div>
+
+          <!-- Predio -->
+          <div class="flex flex-col gap-1.5">
+            <label for="predio" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Predio <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="predio"
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            >
+              <option value="Escuintla">Escuintla</option>
+              <option value="Villa Nueva">Villa Nueva</option>
+            </select>
+          </div>
+
+          <!-- Tipo de Reparación -->
+          <div class="flex flex-col gap-1.5">
+            <label for="tipoReparacion" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Tipo de Reparación <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="tipoReparacion"
+              required
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            >
+              <option value="Ordinaria">Ordinaria</option>
+              <option value="Extraordinaria">Extraordinaria</option>
+              <option value="Manttos preventivos">Manttos preventivos</option>
+              <option value="Llantas">Llantas</option>
+            </select>
+          </div>
+
+          <!-- Marca -->
+          <div class="flex flex-col gap-1.5">
+            <label for="marca" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Marca <span class="text-slate-400 font-normal">(Opcional)</span>
+            </label>
+            <input
+              type="text"
+              id="marca"
+              placeholder="Ej. Bendix / N/A"
+              class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección B Normal: Detalle de Productos / Servicios -->
+      <section id="panelNormal" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-800">
+            B. Detalle de Productos / Servicios
+          </h2>
+          <span class="text-xs text-slate-500">
+            Cada fila se guardará como una línea independiente en tu Google Sheet.
+          </span>
+        </div>
+
+        <div class="overflow-x-auto -mx-2 px-2">
+          <table class="w-full min-w-[1160px] border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-2.5 min-w-[320px] w-[34%] rounded-tl-xl">Producto / Descripción</th>
+                <th class="py-3 px-2 w-24">Cantidad</th>
+                <th class="py-3 px-2 w-32">Unidad</th>
+                <th class="py-3 px-2 w-40">Sistema</th>
+                <th class="py-3 px-2 w-40">Clasificación</th>
+                <th class="py-3 px-2 w-28">Costo Unit. (Q)</th>
+                <th class="py-3 px-2 w-24">Desc. (%)</th>
+                <th class="py-3 px-2 w-32 text-right">Costo c/ Desc. (Q)</th>
+                <th class="py-3 px-2 w-12 text-center rounded-tr-xl"></th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Botones para agregar o duplicar filas y enviar a Google Sheets -->
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              id="addRowBtn"
+              class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-dashed border-blue-300 rounded-xl transition cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Agregar producto
+            </button>
+
+            <button
+              type="button"
+              id="duplicateRowBtn"
+              class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 rounded-xl transition cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Duplicar última fila
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="sendSheetBtnTop"
+            class="send-sheet-btn inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            Enviar a Google Sheets
+          </button>
+        </div>
+      </section>
+
+      <!-- Sección B Desglose: Se activa automáticamente al detectar "J.A. Vasquez" -->
+      <section id="panelDesglose" class="hidden space-y-5">
+
+        <!-- Paso 1: Selector compacto de Unidades -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base font-semibold text-slate-800">
+                Paso 1 — Selecciona las unidades del pedido
+              </h2>
+              <p class="text-xs text-slate-500">
+                Marca las unidades que llevan filtros en esta factura (<span id="countUnidadesSel">0</span> seleccionadas).
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="text"
+                id="buscarUnidadInput"
+                placeholder="Buscar unidad..."
+                class="w-40 px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+              />
+              <button
+                type="button"
+                id="btnAddUnidadCustom"
+                title="Agregar nueva unidad y sus filtros"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-base transition cursor-pointer"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                id="btnLimpiarUnidades"
+                class="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+              >
+                Limpiar
+              </button>
+            </div>
+          </div>
+
+          <!-- Mini barra inline para agregar una nueva unidad y sus filtros -->
+          <div id="addUnidadWrap" class="hidden space-y-2.5 bg-blue-50/70 border border-blue-200 rounded-xl p-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="nuevaUnidadInput" class="text-xs font-semibold text-blue-900">Nueva unidad:</label>
+              <input
+                type="text"
+                id="nuevaUnidadInput"
+                placeholder="Ej. C-136 o 50-65"
+                class="w-40 px-3 py-1.5 text-xs bg-white border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+              <button
+                type="button"
+                id="btnAddFilaFiltroNuevaUnidad"
+                class="px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-white hover:bg-blue-100 border border-dashed border-blue-300 rounded-lg transition cursor-pointer"
+              >
+                + Otro filtro
+              </button>
+            </div>
+
+            <!-- Filas de filtros para la nueva unidad -->
+            <div id="nuevosFiltrosContainer" class="space-y-1.5"></div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                id="btnConfirmarNuevaUnidad"
+                class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition cursor-pointer"
+              >
+                Guardar unidad y filtros
+              </button>
+              <button
+                type="button"
+                id="btnCancelarNuevaUnidad"
+                class="px-2 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+
+          <div id="gridUnidades" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-1.5"></div>
+        </div>
+
+        <!-- Paso 2: Filtros Ordenados (Vista Compacta) -->
+        <div id="paso2Wrap" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base font-semibold text-slate-800">
+                Paso 2 — Filtros Ordenados (Vista Compacta)
+              </h2>
+              <p class="text-xs text-slate-500">
+                Usa el botón <strong>+</strong> en cada filtro para agregar su casilla de <strong>Bodega</strong> cuando haya filtros extra.
+              </p>
+            </div>
+            <input
+              type="text"
+              id="buscarFiltroInput"
+              placeholder="Buscar código, tipo o unidad..."
+              class="w-full sm:w-64 px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+            />
+          </div>
+
+          <div class="overflow-x-auto -mx-2 px-2">
+            <table class="w-full min-w-[920px] border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-2.5 px-2.5 w-40 rounded-tl-xl">Filtro / Tipo</th>
+                  <th class="py-2.5 px-2">Unidades (Cant. editable en línea)</th>
+                  <th class="py-2.5 px-2 w-20 text-center">Fact.</th>
+                  <th class="py-2.5 px-2 w-24">Costo (Q)</th>
+                  <th class="py-2.5 px-2 w-20">Desc.</th>
+                  <th class="py-2.5 px-2 w-36">Sistema</th>
+                  <th class="py-2.5 px-2 w-24 text-right rounded-tr-xl">Neto (Q)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyFiltrosCompactos" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sección C: Filas listas para enviar a Google Sheets -->
+        <div id="paso3Wrap" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base font-semibold text-slate-800">
+                C. Filas listas para enviar a Google Sheets (<span id="countDesglose">0</span>)
+              </h2>
+              <p class="text-xs text-slate-500">
+                Ordenadas de menor a mayor por unidad (Bodega al final).
+              </p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto -mx-2 px-2">
+            <table class="w-full min-w-[820px] border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-2.5 px-2.5 rounded-tl-xl">Producto / Descripción</th>
+                  <th class="py-2.5 px-2 w-24">Cantidad</th>
+                  <th class="py-2.5 px-2 w-28">Unidad</th>
+                  <th class="py-2.5 px-2 w-36">Sistema</th>
+                  <th class="py-2.5 px-2 w-36">Clasificación</th>
+                  <th class="py-2.5 px-2 w-32 text-right rounded-tr-xl">Costo c/ Desc. (Q)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyListaDesglose" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100">
+            <div class="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl">
+              <span class="text-xs font-semibold text-slate-600 uppercase">Total Factura:</span>
+              <span id="totalFacturaDesglose" class="text-base font-bold text-emerald-700 tabular-nums">Q 0.00</span>
+            </div>
+            <button
+              type="button"
+              id="sendSheetBtnDesglose"
+              class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              Enviar Desglose a Google Sheets
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+  </div>
+
+  <!-- Notificación Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700"
+  ></div>
+
+  <!-- Datalist de Proveedores -->
+  <datalist id="proveedoresList">
+    <option value="El Portal del Repuesto"></option>
+    <option value="Radiadores Universales"></option>
+    <option value="Internacional De Repuestos"></option>
+    <option value="Tiendas Suma"></option>
+    <option value="Import / Export / Maldonado"></option>
+    <option value="RH Diesel Parts, S.A."></option>
+    <option value="Ventas y Servicios Hidraulicos"></option>
+    <option value="Ferreteria California"></option>
+    <option value="ORDIESEL"></option>
+    <option value="Clutches De Guatemala"></option>
+    <option value="Repuestos Estrada, S.A."></option>
+    <option value="Servicios Automotrices El Triangulo"></option>
+    <option value="Repuestos San Jose"></option>
+    <option value="Soluciones Hidraulicas"></option>
+    <option value="J.A. Vasquez"></option>
+    <option value="Llamasa"></option>
+    <option value="CLINDCOL"></option>
+    <option value="Al Servicio de la Industria MR."></option>
+    <option value="Servicat, S.A."></option>
+    <option value="UNO Guatemala, S.A."></option>
+    <option value="Ferroelectricos California"></option>
+    <option value="Servipalsa"></option>
+  </datalist>
+
+  <!-- Datalist de Unidades -->
+  <datalist id="unidadesList"></datalist>
+
+  <script>
+    // Si quieres fijar tu URL definitiva de Apps Script, pégala aquí entre las comillas:
+    const DEFAULT_SCRIPT_URL = "";
+
+    // Base de datos local de filtros (52 unidades, 38 filtros, JT1 aire = LX3286)
+    const FILTROS_DB = {"51748": [{"unidad": "50-09", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-13", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-18", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-20", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-23", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-36", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-37", "cantidad": 1, "tipo": "ACEITE"}], "33405": [{"unidad": "50-09", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-13", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-17", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-18", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-19", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-20", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-24", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-31", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-103", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "46883": [{"unidad": "50-09", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-17", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-19", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-20", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-21", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-23", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-24", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-29", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-36", "cantidad": 1, "tipo": "AIRE"}], "24071": [{"unidad": "50-09", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-12", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-13", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-17", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-18", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-19", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-20", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-23", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-24", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-30", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-36", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-62", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-06", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "50-07", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-102", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-103", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-107", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-123", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-126", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-128", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-130", "cantidad": 1, "tipo": "AGUA"}, {"unidad": "C-135", "cantidad": 1, "tipo": "AGUA"}], "51971": [{"unidad": "50-10", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-14", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-15", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-16", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-29", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-31", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-62", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-102", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-104", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-105", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-107", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-112", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-122", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-123", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-124", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-125", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-126", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-127", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-128", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-129", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-134", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "C-135", "cantidad": 2, "tipo": "ACEITE"}], "33651": [{"unidad": "50-10", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-12", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-15", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-16", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-21", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-23", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-30", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-37", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-62", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-101", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-104", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-105", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-112", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-122", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-126", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-127", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-128", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-129", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-132", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "46556": [{"unidad": "50-10", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-13", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-14", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-15", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-16", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-37", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-62", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "50-63", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-101", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-103", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-104", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-105", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-108", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-110", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-112", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-113", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-122", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-123", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-126", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-127", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-128", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-129", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-130", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-131", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-134", "cantidad": 1, "tipo": "AIRE"}], "57746XD": [{"unidad": "50-12", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-17", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-19", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-21", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-24", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "50-30", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-103", "cantidad": 1, "tipo": "ACEITE"}], "49088": [{"unidad": "50-12", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-132", "cantidad": 1, "tipo": "AIRE"}], "33118": [{"unidad": "50-14", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-29", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-36", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-102", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-107", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-123", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-134", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "33120": [{"unidad": "50-14", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "50-29", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-102", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-123", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-134", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "46745": [{"unidad": "50-18", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-102", "cantidad": 1, "tipo": "AIRE"}], "42253": [{"unidad": "50-30", "cantidad": 1, "tipo": "AIRE"}], "46842": [{"unidad": "50-31", "cantidad": 1, "tipo": "AIRE"}], "HU12110X": [{"unidad": "50-63", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-101", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-108", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-110", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-113", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-116", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-118", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-121", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-130", "cantidad": 1, "tipo": "ACEITE"}, {"unidad": "C-131", "cantidad": 1, "tipo": "ACEITE"}], "PU9991X": [{"unidad": "50-63", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-101", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-108", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-110", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-113", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-116", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-118", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-121", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-130", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-131", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "33411": [{"unidad": "50-63", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "51754": [{"unidad": "50-06", "cantidad": 2, "tipo": "ACEITE"}, {"unidad": "50-07", "cantidad": 2, "tipo": "ACEITE"}], "33358": [{"unidad": "50-06", "cantidad": 2, "tipo": "COMBUSTIBLE"}], "33417": [{"unidad": "50-06", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-113", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-131", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "46845": [{"unidad": "50-06", "cantidad": 1, "tipo": "AIRE"}], "WF10103": [{"unidad": "50-64", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "57909": [{"unidad": "50-64", "cantidad": 1, "tipo": "ACEITE"}], "24155": [{"unidad": "50-64", "cantidad": 1, "tipo": "AGUA"}], "33338": [{"unidad": "50-07", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "42852": [{"unidad": "50-07", "cantidad": 1, "tipo": "AIRE"}], "PH3600": [{"unidad": "MT2", "cantidad": 1, "tipo": "ACEITE"}], "G8018": [{"unidad": "MT2", "cantidad": 1, "tipo": "GASOLINA"}], "CA8243": [{"unidad": "MT2", "cantidad": 1, "tipo": "AIRE"}], "51523": [{"unidad": "JT1", "cantidad": 1, "tipo": "ACEITE"}], "WF8395": [{"unidad": "JT1", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "LX3286": [{"unidad": "JT1", "cantidad": 1, "tipo": "AIRE"}], "42455": [{"unidad": "C-107", "cantidad": 1, "tipo": "AIRE"}], "33655": [{"unidad": "C-116", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-118", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-121", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-124", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-125", "cantidad": 1, "tipo": "COMBUSTIBLE"}, {"unidad": "C-135", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "49478": [{"unidad": "C-116", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-118", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-121", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-124", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-125", "cantidad": 1, "tipo": "AIRE"}, {"unidad": "C-135", "cantidad": 1, "tipo": "AIRE"}], "57745XD": [{"unidad": "C-132", "cantidad": 1, "tipo": "ACEITE"}], "33711": [{"unidad": "C-132", "cantidad": 1, "tipo": "COMBUSTIBLE"}], "24113": [{"unidad": "C-132", "cantidad": 1, "tipo": "AGUA"}]};
+
+    const TODAS_LAS_UNIDADES = [
+      "50-06", "50-07", "50-09", "50-10", "50-12", "50-13", "50-14", "50-15", "50-16", "50-17",
+      "50-18", "50-19", "50-20", "50-21", "50-23", "50-24", "50-29", "50-30", "50-31", "50-36",
+      "50-37", "50-62", "50-63", "50-64", "C-101", "C-102", "C-103", "C-104", "C-105", "C-107",
+      "C-108", "C-110", "C-112", "C-113", "C-116", "C-118", "C-121", "C-122", "C-123", "C-124",
+      "C-125", "C-126", "C-127", "C-128", "C-129", "C-130", "C-131", "C-132", "C-134", "C-135",
+      "JT1", "MT2"
+    ];
+
+    // Catálogos estandarizados
+    const SISTEMAS = [
+      "Motriz", "Frenos", "Uso taller", "Rodaje",
+      "Suspension", "Cabina", "Electrico", "Direccion", "Cisterna o Bombeo"
+    ];
+    const DESCUENTOS = [0, 10, 15, 25, 30, 33];
+    const MESES = [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    ];
+
+    // Referencias del DOM
+    const proveedorInput = document.getElementById("proveedor");
+    const panelNormal = document.getElementById("panelNormal");
+    const panelDesglose = document.getElementById("panelDesglose");
+    const fechaInput = document.getElementById("fecha");
+    const autoDateInfo = document.getElementById("autoDateInfo");
+    const metodoPago = document.getElementById("metodoPago");
+    const plazoCreditoWrap = document.getElementById("plazoCreditoWrap");
+    const plazoCredito = document.getElementById("plazoCredito");
+    const numTarjeta = document.getElementById("numTarjeta");
+    const itemsBody = document.getElementById("itemsBody");
+    const addRowBtn = document.getElementById("addRowBtn");
+    const duplicateRowBtn = document.getElementById("duplicateRowBtn");
+    const sendSheetBtns = document.querySelectorAll(".send-sheet-btn");
+    const sendSheetBtnDesglose = document.getElementById("sendSheetBtnDesglose");
+    const scriptUrlInput = document.getElementById("scriptUrlInput");
+    const statusContainer = document.getElementById("statusContainer");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const statusDot = document.getElementById("statusDot");
+    const statusPing = document.getElementById("statusPing");
+    const compraForm = document.getElementById("compraForm");
+    const toastEl = document.getElementById("toast");
+
+    // Referencias Desglose J.A. Vásquez
+    const gridUnidades = document.getElementById("gridUnidades");
+    const buscarUnidadInput = document.getElementById("buscarUnidadInput");
+    const btnAddUnidadCustom = document.getElementById("btnAddUnidadCustom");
+    const addUnidadWrap = document.getElementById("addUnidadWrap");
+    const nuevaUnidadInput = document.getElementById("nuevaUnidadInput");
+    const btnAddFilaFiltroNuevaUnidad = document.getElementById("btnAddFilaFiltroNuevaUnidad");
+    const nuevosFiltrosContainer = document.getElementById("nuevosFiltrosContainer");
+    const btnConfirmarNuevaUnidad = document.getElementById("btnConfirmarNuevaUnidad");
+    const btnCancelarNuevaUnidad = document.getElementById("btnCancelarNuevaUnidad");
+    const btnLimpiarUnidades = document.getElementById("btnLimpiarUnidades");
+    const countUnidadesSel = document.getElementById("countUnidadesSel");
+    const paso2Wrap = document.getElementById("paso2Wrap");
+    const buscarFiltroInput = document.getElementById("buscarFiltroInput");
+    const tbodyFiltrosCompactos = document.getElementById("tbodyFiltrosCompactos");
+    const paso3Wrap = document.getElementById("paso3Wrap");
+    const tbodyListaDesglose = document.getElementById("tbodyListaDesglose");
+    const countDesglose = document.getElementById("countDesglose");
+    const totalFacturaDesglose = document.getElementById("totalFacturaDesglose");
+
+    const selectedUnits = new Set();
+    // Estado por código de filtro: { fact, price, desc, sistema, hasBodega, bodegaQty, unitStates: { [u]: { checked, qty } } }
+    const filterStates = {};
+
+    function esProveedorJAVasquez(valor) {
+      const normalizado = String(valor || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\./g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      return normalizado.includes("ja vasquez") || normalizado.includes("j a vasquez");
+    }
+
+    function actualizarModoPorProveedor() {
+      const esDesglose = esProveedorJAVasquez(proveedorInput.value);
+      panelNormal.classList.toggle("hidden", esDesglose);
+      panelDesglose.classList.toggle("hidden", !esDesglose);
+    }
+
+    proveedorInput.addEventListener("input", actualizarModoPorProveedor);
+    proveedorInput.addEventListener("change", actualizarModoPorProveedor);
+
+    function updateConnectionUI(hasUrl) {
+      if (hasUrl) {
+        statusContainer.className = "mt-1.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-emerald-700";
+        connectionStatus.textContent = "Conectado a Google Sheets (URL lista)";
+        statusDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600";
+        statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+      } else {
+        statusContainer.className = "mt-1.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-700";
+        connectionStatus.textContent = "Modo prueba (pega la URL de Apps Script para enviar al Sheet)";
+        statusDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        statusPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+      }
+    }
+
+    const SAVED_URL_KEY = "compras_escuintla_script_url";
+    const initialUrl = localStorage.getItem(SAVED_URL_KEY) || DEFAULT_SCRIPT_URL;
+    if (initialUrl) scriptUrlInput.value = initialUrl;
+    updateConnectionUI(Boolean(initialUrl));
+
+    scriptUrlInput.addEventListener("input", () => {
+      const val = scriptUrlInput.value.trim();
+      localStorage.setItem(SAVED_URL_KEY, val);
+      updateConnectionUI(Boolean(val));
+    });
+
+    const today = new Date();
+    const offset = today.getTimezoneOffset() * 60000;
+    const todayISO = new Date(today.getTime() - offset).toISOString().split("T")[0];
+    fechaInput.value = todayISO;
+
+    function getMesYSemana(dateStr) {
+      if (!dateStr) return { mes: "—", semana: "—" };
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const date = new Date(y, m - 1, d);
+      const startOfYear = new Date(y, 0, 1);
+      const diffDays = Math.floor((date - startOfYear) / 86400000);
+      const semana = Math.ceil((diffDays + startOfYear.getDay() + 1) / 7);
+      return { mes: MESES[m - 1], semana };
+    }
+
+    function updateDateInfo() {
+      const { mes, semana } = getMesYSemana(fechaInput.value);
+      autoDateInfo.textContent = `Mes: ${mes} | Semana: ${semana}`;
+    }
+
+    function calcNetUnitPrice(price, discPercent) {
+      const factor = 1 - (Number(discPercent) || 0) / 100;
+      return Number(price || 0) * factor;
+    }
+
+    function formatExactDecimal(num) {
+      const n = Number(num || 0);
+      return n.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      });
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+      }, 3500);
+    }
+
+    function syncPaymentFields() {
+      if (metodoPago.value === "Transferencia") {
+        numTarjeta.value = "Transferencia";
+        plazoCreditoWrap.classList.add("hidden");
+      } else if (metodoPago.value === "Crédito") {
+        numTarjeta.value = plazoCredito.value === "0"
+          ? "Crédito"
+          : `Crédito - ${plazoCredito.value} días`;
+        plazoCreditoWrap.classList.remove("hidden");
+      } else {
+        numTarjeta.value = "2434";
+        plazoCreditoWrap.classList.add("hidden");
+      }
+      numTarjeta.readOnly = true;
+    }
+
+    metodoPago.addEventListener("change", syncPaymentFields);
+    plazoCredito.addEventListener("change", syncPaymentFields);
+    fechaInput.addEventListener("change", updateDateInfo);
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ---------- INGRESO NORMAL ----------
+    function createRow(defaults = {}) {
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-slate-50/70 transition";
+      tr.innerHTML = `
+        <td class="py-2 px-2.5 align-top">
+          <textarea rows="2" class="item-prod w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 resize-y" placeholder="Descripción completa del repuesto o servicio..." required>${escapeHtml(defaults.prod || "")}</textarea>
+        </td>
+        <td class="py-2 px-2 align-top">
+          <input type="number" class="item-qty w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" min="0.01" step="0.01" value="${defaults.qty !== undefined ? defaults.qty : 1}" required />
+        </td>
+        <td class="py-2 px-2 align-top">
+          <input type="text" class="item-unit w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" list="unidadesList" placeholder="Bodega / C-132" value="${escapeHtml(defaults.unit || "")}" required />
+        </td>
+        <td class="py-2 px-2 align-top">
+          <select class="item-sys w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600">
+            ${SISTEMAS.map(s => `<option value="${s}" ${defaults.sys === s ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+        </td>
+        <td class="py-2 px-2 align-top">
+          <select class="item-clas w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600">
+            <option value="Producto" ${defaults.clas === "Producto" ? "selected" : ""}>Producto</option>
+            <option value="Asistencia tecnica" ${defaults.clas === "Asistencia tecnica" ? "selected" : ""}>Asistencia tecnica</option>
+          </select>
+        </td>
+        <td class="py-2 px-2 align-top">
+          <input type="number" class="item-price w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" min="0" step="0.01" placeholder="0.00" value="${defaults.price !== undefined ? defaults.price : ""}" required />
+        </td>
+        <td class="py-2 px-2 align-top">
+          <select class="item-desc w-full px-2 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600">
+            ${DESCUENTOS.map(d => `<option value="${d}" ${Number(defaults.desc) === d ? "selected" : ""}>${d}%</option>`).join("")}
+          </select>
+        </td>
+        <td class="py-2.5 px-2 align-top text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap item-net">Q 0.00</td>
+        <td class="py-2 px-2 align-top text-center">
+          <button type="button" class="btn-del inline-flex items-center justify-center p-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer" title="Eliminar fila">🗑</button>
+        </td>
+      `;
+
+      tr.querySelector(".item-qty").addEventListener("input", recalcNetPrices);
+      tr.querySelector(".item-price").addEventListener("input", recalcNetPrices);
+      tr.querySelector(".item-desc").addEventListener("change", recalcNetPrices);
+      tr.querySelector(".btn-del").addEventListener("click", () => {
+        if (itemsBody.children.length > 1) {
+          tr.remove();
+          recalcNetPrices();
+        } else {
+          showToast("Debe haber al menos un producto en la factura.");
+        }
+      });
+
+      itemsBody.appendChild(tr);
+      recalcNetPrices();
+    }
+
+    function duplicateLastRow() {
+      const lastRow = itemsBody.lastElementChild;
+      if (!lastRow) { createRow(); return; }
+      createRow({
+        prod: lastRow.querySelector(".item-prod").value,
+        qty: lastRow.querySelector(".item-qty").value,
+        unit: lastRow.querySelector(".item-unit").value,
+        sys: lastRow.querySelector(".item-sys").value,
+        clas: lastRow.querySelector(".item-clas").value,
+        price: lastRow.querySelector(".item-price").value,
+        desc: lastRow.querySelector(".item-desc").value
+      });
+      showToast("Última fila duplicada.");
+    }
+
+    function recalcNetPrices() {
+      itemsBody.querySelectorAll("tr").forEach(tr => {
+        const price = parseFloat(tr.querySelector(".item-price").value) || 0;
+        const disc = parseFloat(tr.querySelector(".item-desc").value) || 0;
+        tr.querySelector(".item-net").textContent = `Q ${formatExactDecimal(calcNetUnitPrice(price, disc))}`;
+      });
+    }
+
+    function getHeaderPayload() {
+      const [y, m, d] = fechaInput.value.split("-");
+      const fechaFmt = `${Number(d)}/${Number(m)}/${y}`;
+      const { mes, semana } = getMesYSemana(fechaInput.value);
+      const metodoFinal = metodoPago.value === "Crédito"
+        ? (plazoCredito.value === "0" ? "Crédito" : `Crédito - ${plazoCredito.value} días`)
+        : metodoPago.value;
+
+      return {
+        fecha: fechaFmt,
+        mes,
+        semana,
+        factura: document.getElementById("factura").value.trim(),
+        serie: document.getElementById("serie").value.trim(),
+        proveedor: proveedorInput.value.trim(),
+        marca: document.getElementById("marca").value.trim(),
+        tipoReparacion: document.getElementById("tipoReparacion").value,
+        metodoPago: metodoFinal,
+        numTarjeta: numTarjeta.value.trim(),
+        predio: document.getElementById("predio").value
+      };
+    }
+
+    function buildRecords() {
+      recalcNetPrices();
+      const header = getHeaderPayload();
+      const rows = [...itemsBody.querySelectorAll("tr")];
+
+      return rows.map(tr => {
+        const qty = parseFloat(tr.querySelector(".item-qty").value) || 0;
+        const price = parseFloat(tr.querySelector(".item-price").value) || 0;
+        const disc = parseFloat(tr.querySelector(".item-desc").value) || 0;
+        const netUnit = calcNetUnitPrice(price, disc);
+
+        return {
+          ...header,
+          producto: tr.querySelector(".item-prod").value.trim(),
+          cantidad: qty,
+          sistema: tr.querySelector(".item-sys").value,
+          clasificacion: tr.querySelector(".item-clas").value,
+          unidad: tr.querySelector(".item-unit").value.trim(),
+          costoUnitario: netUnit
+        };
+      });
+    }
+
+    async function sendRecordsToSheet(records, buttons, originalLabel) {
+      const url = scriptUrlInput.value.trim();
+      if (!url) {
+        showToast("Primero pega la URL /exec de tu Google Apps Script en la parte superior.");
+        scriptUrlInput.focus();
+        return;
+      }
+
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.textContent = "Enviando...";
+      });
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ records })
+        });
+        showToast(`¡Enviado! Revisa las últimas ${records.length} fila(s) en tu Google Sheet.`);
+      } catch (err) {
+        console.error(err);
+        showToast("Error al enviar. Verifica la URL /exec y que el acceso sea para 'Cualquier persona'.");
+      } finally {
+        buttons.forEach(btn => {
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+        });
+      }
+    }
+
+    function handleSendToSheet() {
+      if (!compraForm.checkValidity()) {
+        compraForm.reportValidity();
+        return;
+      }
+      sendRecordsToSheet(buildRecords(), sendSheetBtns, "Enviar a Google Sheets");
+    }
+
+    sendSheetBtns.forEach(btn => btn.addEventListener("click", handleSendToSheet));
+    addRowBtn.addEventListener("click", () => createRow());
+    duplicateRowBtn.addEventListener("click", duplicateLastRow);
+
+    // ---------- DESGLOSE J.A. VÁSQUEZ (MODO COMPACTO) ----------
+    function renderGridUnidades() {
+      const q = buscarUnidadInput.value.trim().toLowerCase();
+      gridUnidades.innerHTML = "";
+      TODAS_LAS_UNIDADES.filter(u => u.toLowerCase().includes(q)).forEach(u => {
+        const isSel = selectedUnits.has(u);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = u;
+        btn.className = isSel
+          ? "px-2 py-1 text-xs font-semibold rounded-lg border border-blue-600 bg-blue-600 text-white shadow-sm transition cursor-pointer"
+          : "px-2 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer";
+        btn.addEventListener("click", () => {
+          if (selectedUnits.has(u)) selectedUnits.delete(u);
+          else selectedUnits.add(u);
+          countUnidadesSel.textContent = selectedUnits.size;
+          renderGridUnidades();
+          renderFiltrosCompactos();
+        });
+        gridUnidades.appendChild(btn);
+      });
+    }
+
+    buscarUnidadInput.addEventListener("input", renderGridUnidades);
+    buscarFiltroInput.addEventListener("input", renderFiltrosCompactos);
+
+    // Agregar nueva unidad y sus filtros desde el botón +
+    function agregarFilaFiltroNuevaUnidad(tipoDefault = "ACEITE") {
+      const row = document.createElement("div");
+      row.className = "nueva-filtro-row flex flex-wrap items-center gap-2";
+      row.innerHTML = `
+        <input
+          type="text"
+          class="nf-codigo w-32 px-2.5 py-1.5 text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          placeholder="Código (ej. 51748)"
+        />
+        <select class="nf-tipo px-2 py-1.5 text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+          <option value="ACEITE" ${tipoDefault === "ACEITE" ? "selected" : ""}>ACEITE</option>
+          <option value="COMBUSTIBLE" ${tipoDefault === "COMBUSTIBLE" ? "selected" : ""}>COMBUSTIBLE</option>
+          <option value="AIRE" ${tipoDefault === "AIRE" ? "selected" : ""}>AIRE</option>
+          <option value="AGUA" ${tipoDefault === "AGUA" ? "selected" : ""}>AGUA</option>
+          <option value="GASOLINA" ${tipoDefault === "GASOLINA" ? "selected" : ""}>GASOLINA</option>
+        </select>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value="1"
+          class="nf-cant w-16 px-2 py-1.5 text-center text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          title="Cantidad sugerida"
+        />
+        <button
+          type="button"
+          class="nf-del px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-100 rounded-lg cursor-pointer"
+          title="Quitar filtro"
+        >
+          ✕
+        </button>
+      `;
+      row.querySelector(".nf-del").addEventListener("click", () => {
+        if (nuevosFiltrosContainer.children.length > 1) {
+          row.remove();
+        } else {
+          row.querySelector(".nf-codigo").value = "";
+        }
+      });
+      nuevosFiltrosContainer.appendChild(row);
+    }
+
+    btnAddFilaFiltroNuevaUnidad.addEventListener("click", () => agregarFilaFiltroNuevaUnidad("ACEITE"));
+
+    btnAddUnidadCustom.addEventListener("click", () => {
+      addUnidadWrap.classList.toggle("hidden");
+      if (!addUnidadWrap.classList.contains("hidden")) {
+        nuevaUnidadInput.value = buscarUnidadInput.value.trim().toUpperCase();
+        nuevosFiltrosContainer.innerHTML = "";
+        agregarFilaFiltroNuevaUnidad("ACEITE");
+        agregarFilaFiltroNuevaUnidad("COMBUSTIBLE");
+        agregarFilaFiltroNuevaUnidad("AIRE");
+        nuevaUnidadInput.focus();
+      }
+    });
+
+    btnCancelarNuevaUnidad.addEventListener("click", () => {
+      addUnidadWrap.classList.add("hidden");
+      nuevaUnidadInput.value = "";
+      nuevosFiltrosContainer.innerHTML = "";
+    });
+
+    function confirmarNuevaUnidad() {
+      const nueva = nuevaUnidadInput.value.trim().toUpperCase();
+      if (!nueva) {
+        showToast("Escribe el código de la nueva unidad (ej. C-136).");
+        return;
+      }
+
+      if (!TODAS_LAS_UNIDADES.includes(nueva)) {
+        TODAS_LAS_UNIDADES.push(nueva);
+        TODAS_LAS_UNIDADES.sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+        const opt = document.createElement("option");
+        opt.value = nueva;
+        unidadesListEl.appendChild(opt);
+      }
+
+      // Registrar los filtros ingresados en FILTROS_DB
+      let filtrosAgregados = 0;
+      nuevosFiltrosContainer.querySelectorAll(".nueva-filtro-row").forEach(row => {
+        const codigo = row.querySelector(".nf-codigo").value.trim().toUpperCase();
+        const tipo = row.querySelector(".nf-tipo").value;
+        const cantidad = Math.max(1, parseInt(row.querySelector(".nf-cant").value, 10) || 1);
+        if (!codigo) return;
+
+        if (!FILTROS_DB[codigo]) {
+          FILTROS_DB[codigo] = [];
+        }
+        const existente = FILTROS_DB[codigo].find(item => item.unidad === nueva);
+        if (existente) {
+          existente.cantidad = cantidad;
+          existente.tipo = tipo;
+        } else {
+          FILTROS_DB[codigo].push({ unidad: nueva, cantidad, tipo });
+        }
+        filtrosAgregados++;
+      });
+
+      selectedUnits.add(nueva);
+      countUnidadesSel.textContent = selectedUnits.size;
+      nuevaUnidadInput.value = "";
+      buscarUnidadInput.value = "";
+      nuevosFiltrosContainer.innerHTML = "";
+      addUnidadWrap.classList.add("hidden");
+      renderGridUnidades();
+      renderFiltrosCompactos();
+      showToast(
+        filtrosAgregados > 0
+          ? `Unidad "${nueva}" agregada con ${filtrosAgregados} filtro(s).`
+          : `Unidad "${nueva}" agregada y seleccionada.`
+      );
+    }
+
+    btnConfirmarNuevaUnidad.addEventListener("click", confirmarNuevaUnidad);
+    nuevaUnidadInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmarNuevaUnidad();
+      }
+    });
+
+    btnLimpiarUnidades.addEventListener("click", () => {
+      selectedUnits.clear();
+      countUnidadesSel.textContent = 0;
+      renderGridUnidades();
+      renderFiltrosCompactos();
+    });
+
+    function getActiveFilterEntries() {
+      const entries = [];
+      Object.keys(FILTROS_DB).sort().forEach(codigo => {
+        const matches = FILTROS_DB[codigo].filter(m => selectedUnits.has(m.unidad));
+        if (matches.length > 0) {
+          const tipo = matches[0].tipo || "ACEITE";
+          if (!filterStates[codigo]) {
+            filterStates[codigo] = {
+              fact: matches.reduce((s, m) => s + m.cantidad, 0),
+              price: 0,
+              desc: 0,
+              sistema: "Motriz",
+              hasBodega: false,
+              bodegaQty: 0,
+              unitStates: {}
+            };
+          }
+          const st = filterStates[codigo];
+          matches.forEach(m => {
+            if (!st.unitStates[m.unidad]) {
+              st.unitStates[m.unidad] = { checked: true, qty: m.cantidad };
+            }
+          });
+          entries.push({ codigo, tipo, matches, st });
+        }
+      });
+      return entries;
+    }
+
+    function renderFiltrosCompactos() {
+      const entries = getActiveFilterEntries();
+      const hasEntries = entries.length > 0;
+      paso2Wrap.classList.toggle("hidden", !hasEntries);
+      paso3Wrap.classList.toggle("hidden", !hasEntries);
+      if (!hasEntries) return;
+
+      const q = buscarFiltroInput.value.trim().toLowerCase();
+      tbodyFiltrosCompactos.innerHTML = "";
+
+      entries
+        .filter(e => {
+          if (!q) return true;
+          const matchCode = e.codigo.toLowerCase().includes(q);
+          const matchTipo = e.tipo.toLowerCase().includes(q);
+          const matchUnit = e.matches.some(m => m.unidad.toLowerCase().includes(q));
+          return matchCode || matchTipo || matchUnit;
+        })
+        .forEach(({ codigo, tipo, matches, st }) => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-50/70 transition align-middle";
+
+          const unitChips = matches.map(m => {
+            const us = st.unitStates[m.unidad];
+            return `
+              <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border border-slate-200 bg-white text-xs">
+                <input type="checkbox" class="u-chk h-3.5 w-3.5 accent-blue-600" data-code="${codigo}" data-unit="${m.unidad}" ${us.checked ? "checked" : ""} />
+                <span class="font-semibold text-slate-700">${escapeHtml(m.unidad)}</span>
+                <input type="number" min="0" step="1" value="${us.qty}" class="u-qty w-10 px-1 py-0.5 text-center text-xs border border-slate-200 rounded" data-code="${codigo}" data-unit="${m.unidad}" />
+              </label>
+            `;
+          }).join("");
+
+          const bodegaHtml = st.hasBodega
+            ? `
+              <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border border-emerald-300 bg-emerald-50 text-xs">
+                <span class="font-semibold text-emerald-800">Bodega</span>
+                <input type="number" min="0" step="1" value="${st.bodegaQty}" class="b-qty w-10 px-1 py-0.5 text-center text-xs border border-emerald-300 rounded bg-white" data-code="${codigo}" />
+              </label>
+            `
+            : `
+              <button type="button" class="btn-add-bodega inline-flex items-center justify-center w-6 h-6 rounded-lg border border-dashed border-emerald-400 bg-emerald-50 text-emerald-700 font-bold text-sm hover:bg-emerald-100 cursor-pointer" data-code="${codigo}" title="Agregar casilla de Bodega">+</button>
+            `;
+
+          const net = calcNetUnitPrice(st.price, st.desc);
+
+          tr.innerHTML = `
+            <td class="py-2 px-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-900">${escapeHtml(codigo)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(tipo)}</span>
+              </div>
+            </td>
+            <td class="py-2 px-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${unitChips}
+                ${bodegaHtml}
+              </div>
+            </td>
+            <td class="py-2 px-2 text-center">
+              <input type="number" min="0" step="1" value="${st.fact}" class="f-fact w-16 px-2 py-1 text-center text-xs border border-slate-300 rounded-lg" data-code="${codigo}" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" min="0" step="0.01" value="${st.price || ""}" placeholder="0.00" class="f-price w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg" data-code="${codigo}" />
+            </td>
+            <td class="py-2 px-2">
+              <select class="f-desc w-16 px-1 py-1 text-xs border border-slate-300 rounded-lg bg-white" data-code="${codigo}">
+                ${DESCUENTOS.map(d => `<option value="${d}" ${Number(st.desc) === d ? "selected" : ""}>${d}%</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-2 px-2">
+              <select class="f-sys w-full px-1.5 py-1 text-xs border border-slate-300 rounded-lg bg-white" data-code="${codigo}">
+                ${SISTEMAS.map(s => `<option value="${s}" ${st.sistema === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-2 px-2 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap f-net">Q ${formatExactDecimal(net)}</td>
+          `;
+
+          tr.querySelectorAll(".u-chk").forEach(el => {
+            el.addEventListener("change", () => {
+              st.unitStates[el.dataset.unit].checked = el.checked;
+              renderSeccionC();
+            });
+          });
+          tr.querySelectorAll(".u-qty").forEach(el => {
+            el.addEventListener("input", () => {
+              st.unitStates[el.dataset.unit].qty = parseFloat(el.value) || 0;
+              renderSeccionC();
+            });
+          });
+          const btnBodega = tr.querySelector(".btn-add-bodega");
+          if (btnBodega) {
+            btnBodega.addEventListener("click", () => {
+              const sumUnits = matches.reduce((s, m) => s + (st.unitStates[m.unidad].checked ? (Number(st.unitStates[m.unidad].qty) || 0) : 0), 0);
+              st.hasBodega = true;
+              st.bodegaQty = Math.max(0, (Number(st.fact) || 0) - sumUnits);
+              renderFiltrosCompactos();
+            });
+          }
+          const bQtyEl = tr.querySelector(".b-qty");
+          if (bQtyEl) {
+            bQtyEl.addEventListener("input", () => {
+              st.bodegaQty = parseFloat(bQtyEl.value) || 0;
+              renderSeccionC();
+            });
+          }
+          tr.querySelector(".f-fact").addEventListener("input", e => {
+            st.fact = parseFloat(e.target.value) || 0;
+            renderSeccionC();
+          });
+          tr.querySelector(".f-price").addEventListener("input", e => {
+            st.price = parseFloat(e.target.value) || 0;
+            tr.querySelector(".f-net").textContent = `Q ${formatExactDecimal(calcNetUnitPrice(st.price, st.desc))}`;
+            renderSeccionC();
+          });
+          tr.querySelector(".f-desc").addEventListener("change", e => {
+            st.desc = parseFloat(e.target.value) || 0;
+            tr.querySelector(".f-net").textContent = `Q ${formatExactDecimal(calcNetUnitPrice(st.price, st.desc))}`;
+            renderSeccionC();
+          });
+          tr.querySelector(".f-sys").addEventListener("change", e => {
+            st.sistema = e.target.value;
+            renderSeccionC();
+          });
+
+          tbodyFiltrosCompactos.appendChild(tr);
+        });
+
+      renderSeccionC();
+    }
+
+    function buildDesgloseRows() {
+      const entries = getActiveFilterEntries();
+      const rows = [];
+      entries.forEach(({ codigo, tipo, matches, st }) => {
+        const netUnit = calcNetUnitPrice(st.price, st.desc);
+        const prod = `Filtro de ${tipo} ${codigo}`;
+        let sumUnits = 0;
+
+        matches.forEach(m => {
+          const us = st.unitStates[m.unidad];
+          if (us && us.checked && Number(us.qty) > 0) {
+            sumUnits += Number(us.qty);
+            rows.push({
+              producto: prod,
+              cantidad: Number(us.qty),
+              unidad: m.unidad,
+              sistema: st.sistema,
+              clasificacion: "Producto",
+              costoUnitario: netUnit
+            });
+          }
+        });
+
+        const bodegaCant = st.hasBodega
+          ? (Number(st.bodegaQty) || 0)
+          : Math.max(0, (Number(st.fact) || 0) - sumUnits);
+
+        if (bodegaCant > 0) {
+          rows.push({
+            producto: prod,
+            cantidad: bodegaCant,
+            unidad: "Bodega",
+            sistema: st.sistema,
+            clasificacion: "Producto",
+            costoUnitario: netUnit
+          });
+        }
+      });
+
+      // Ordenar de menor a mayor por Unidad (Bodega al final)
+      rows.sort((a, b) => {
+        if (a.unidad === "Bodega" && b.unidad !== "Bodega") return 1;
+        if (b.unidad === "Bodega" && a.unidad !== "Bodega") return -1;
+        const cmpU = a.unidad.localeCompare(b.unidad, "es", { numeric: true });
+        if (cmpU !== 0) return cmpU;
+        return a.producto.localeCompare(b.producto, "es", { numeric: true });
+      });
+
+      return rows;
+    }
+
+    function renderSeccionC() {
+      const rows = buildDesgloseRows();
+      tbodyListaDesglose.innerHTML = "";
+      let total = 0;
+
+      rows.forEach(r => {
+        total += r.cantidad * r.costoUnitario;
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50/70 transition";
+        tr.innerHTML = `
+          <td class="py-2 px-2.5">${escapeHtml(r.producto)}</td>
+          <td class="py-2 px-2 font-medium">${r.cantidad}</td>
+          <td class="py-2 px-2 font-semibold ${r.unidad === "Bodega" ? "text-emerald-700" : "text-slate-800"}">${escapeHtml(r.unidad)}</td>
+          <td class="py-2 px-2 text-slate-600">${escapeHtml(r.sistema)}</td>
+          <td class="py-2 px-2 text-slate-600">${escapeHtml(r.clasificacion)}</td>
+          <td class="py-2 px-2 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">Q ${formatExactDecimal(r.costoUnitario)}</td>
+        `;
+        tbodyListaDesglose.appendChild(tr);
+      });
+
+      countDesglose.textContent = rows.length;
+      totalFacturaDesglose.textContent = `Q ${formatExactDecimal(total)}`;
+    }
+
+    sendSheetBtnDesglose.addEventListener("click", () => {
+      const rows = buildDesgloseRows();
+      if (rows.length === 0) {
+        showToast("Selecciona al menos una unidad con filtros en el Paso 1.");
+        return;
+      }
+      const requiredA = ["fecha", "factura", "proveedor", "metodoPago", "predio", "tipoReparacion"];
+      for (const id of requiredA) {
+        const el = document.getElementById(id);
+        if (!el.checkValidity()) { el.reportValidity(); return; }
+      }
+      const header = getHeaderPayload();
+      const records = rows.map(item => ({ ...header, ...item }));
+      sendRecordsToSheet(records, [sendSheetBtnDesglose], "Enviar Desglose a Google Sheets");
+    });
+
+    // Inicialización de datalists y UI
+    const unidadesListEl = document.getElementById("unidadesList");
+    ["Bodega", ...TODAS_LAS_UNIDADES].forEach(u => {
+      const opt = document.createElement("option");
+      opt.value = u;
+      unidadesListEl.appendChild(opt);
+    });
+
+    syncPaymentFields();
+    updateDateInfo();
+    createRow();
+    renderGridUnidades();
+    actualizarModoPorProveedor();
+  </script>
+</body>
+</html>
